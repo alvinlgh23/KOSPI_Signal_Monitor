@@ -8,7 +8,6 @@ Enhanced: richer strength labels, negative bias detection, regime detection,
 import warnings
 import logging
 import os
-import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
@@ -17,7 +16,6 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 import pywt
-import requests
 from statsmodels.tsa.stattools import grangercausalitytests
 from statsmodels.regression.linear_model import OLS
 from statsmodels.tools import add_constant
@@ -26,6 +24,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+import export_tracker
 
 warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO)
@@ -75,7 +75,7 @@ KPOP_AGENCY_MEMBERS = [
     {"name": name, "ticker": ticker}
     for name, ticker in KPOP_AGENCY_TICKERS.items()
 ]
-EXPORT_EARNINGS_2024 = {
+EXPORT_EARNINGS_ANNUAL = {
     "year": 2025,
     "as_of": "2025 annual releases; some detailed K-content category splits use latest available 2024 survey values",
     "update_mode": "latest_annual_mixed_detail",
@@ -84,6 +84,7 @@ EXPORT_EARNINGS_2024 = {
     "items": [
         {
             "key": "semiconductors",
+            "kind": "goods",
             "label": "Semiconductors",
             "value_b": 173.4,
             "source": "MOTIR/MSIT ICT exports, 2025",
@@ -92,6 +93,7 @@ EXPORT_EARNINGS_2024 = {
         },
         {
             "key": "ict_ex_semis",
+            "kind": "goods",
             "label": "ICT ex-Semis",
             "value_b": 90.9,
             "source": "MOTIR/MSIT ICT exports, 2025",
@@ -100,6 +102,7 @@ EXPORT_EARNINGS_2024 = {
         },
         {
             "key": "k_content",
+            "kind": "services",
             "label": "K-Content Total",
             "value_b": 14.90582,
             "source": "KOCCA 2025 Q4 and Annual Content Industry Trends Analysis Report",
@@ -108,6 +111,7 @@ EXPORT_EARNINGS_2024 = {
         },
         {
             "key": "games",
+            "kind": "services",
             "label": "Games",
             "value_b": 8.5,
             "source": "MCST 2024 Content Industry Survey",
@@ -116,6 +120,7 @@ EXPORT_EARNINGS_2024 = {
         },
         {
             "key": "music",
+            "kind": "services",
             "label": "Music / K-pop",
             "value_b": 2.383,
             "source": "2024 MCST value adjusted by KOCCA-reported 2025 music export growth (+32.4%)",
@@ -124,6 +129,7 @@ EXPORT_EARNINGS_2024 = {
         },
         {
             "key": "broadcast_video",
+            "kind": "services",
             "label": "Broadcast / Video",
             "value_b": 1.26,
             "source": "MCST 2024 Content Industry Survey",
@@ -146,8 +152,6 @@ EXPORT_EARNINGS_2024 = {
         },
     ],
 }
-CUSTOMS_ITEMTRADE_URL = "https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList"
-SEMICONDUCTOR_HS_CODES = ["8541", "8542"]
 
 
 # ── Pydantic models ───────────────────────────────────────────
@@ -343,83 +347,11 @@ def observed_history(signal_series: pd.Series, price_series: pd.Series, max_poin
         for idx, row in indexed.iterrows()
     ]
 
-def data_go_kr_key() -> Optional[str]:
-    return os.getenv("DATA_GO_KR_SERVICE_KEY") or os.getenv("KOREA_CUSTOMS_SERVICE_KEY")
-
-def latest_customs_month(today: Optional[datetime] = None) -> str:
-    today = today or datetime.today()
-    # Korea Customs says previous-month data is refreshed around the 15th.
-    month_offset = 1 if today.day >= 18 else 2
-    year = today.year
-    month = today.month - month_offset
-    while month <= 0:
-        month += 12
-        year -= 1
-    return f"{year}{month:02d}"
-
-def parse_usd(value: Optional[str]) -> float:
-    if not value:
-        return 0.0
-    return float(str(value).replace(",", "").strip() or 0)
-
-def fetch_customs_export_usd(hs_codes: list[str], yyyymm: str) -> Optional[float]:
-    key = data_go_kr_key()
-    if not key:
-        return None
-
-    total = 0.0
-    for hs_code in hs_codes:
-        try:
-            res = requests.get(
-                CUSTOMS_ITEMTRADE_URL,
-                params={
-                    "serviceKey": key,
-                    "strtYymm": yyyymm,
-                    "endYymm": yyyymm,
-                    "hsSgn": hs_code,
-                },
-                timeout=12,
-            )
-            res.raise_for_status()
-            root = ET.fromstring(res.text)
-            result_code = root.findtext(".//resultCode")
-            if result_code and result_code != "00":
-                logger.warning("Korea Customs API returned %s for HS %s", result_code, hs_code)
-                return None
-            for item in root.findall(".//item"):
-                total += parse_usd(item.findtext("expDlr"))
-        except Exception as e:
-            logger.warning(f"Korea Customs fetch failed ({hs_code}, {yyyymm}): {e}")
-            return None
-    return total
-
 def export_earnings_payload() -> dict:
-    data = EXPORT_EARNINGS_2024.copy()
-    items = [item.copy() for item in EXPORT_EARNINGS_2024["items"]]
-    key = data_go_kr_key()
-    latest_month = latest_customs_month()
-    live_note = "Set DATA_GO_KR_SERVICE_KEY to enable monthly Korea Customs goods-export refreshes."
-
-    if key:
-        semis_usd = fetch_customs_export_usd(SEMICONDUCTOR_HS_CODES, latest_month)
-        if semis_usd is not None:
-            semis_b = round(semis_usd / 1_000_000_000, 3)
-            for item in items:
-                if item["key"] == "semiconductors":
-                    item.update({
-                        "value_b": semis_b,
-                        "source": f"Korea Customs HS 8541+8542, {latest_month}",
-                        "note": "Monthly customs goods export value; not directly comparable to annual content survey without annualization.",
-                        "period": latest_month,
-                    })
-            data["as_of"] = f"Latest monthly customs where available: {latest_month}"
-            data["update_mode"] = "mixed_monthly_goods_and_annual_content"
-            live_note = "Semiconductors use latest monthly customs data; K-content uses latest official annual survey."
-
-    data["live_update_note"] = live_note
-    data["customs_api_configured"] = bool(key)
-    data["latest_customs_month"] = latest_month
-    data["items"] = items
+    """Annual snapshot only. Monthly goods composition lives in export_tracker."""
+    data = EXPORT_EARNINGS_ANNUAL.copy()
+    data["items"] = [item.copy() for item in EXPORT_EARNINGS_ANNUAL["items"]]
+    data["live_update_note"] = "Monthly goods-export composition: see /exports-tracker."
     return data
 
 def compute_garch_volatility(returns: pd.Series) -> dict:
@@ -794,6 +726,23 @@ def export_earnings():
         items.append(enriched)
     data["items"] = items
     return data
+
+@app.get("/exports/composition")
+def export_composition(month: Optional[str] = None):
+    """Monthly goods-export composition by MOTIR 20 major items."""
+    try:
+        return export_tracker.composition_payload(month=month)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except (OSError, ValueError) as e:
+        raise HTTPException(status_code=500, detail=f"Export dataset unavailable: {e}")
+
+@app.get("/exports-tracker")
+def serve_export_tracker():
+    path = Path(__file__).resolve().parent / "Frontend" / "exports_tracker.html"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="exports_tracker.html not found")
+    return FileResponse(path)
 
 @app.post("/sweep", response_model=SweepResponse)
 def run_sweep(req: SweepRequest):

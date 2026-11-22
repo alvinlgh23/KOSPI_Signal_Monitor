@@ -15,13 +15,29 @@ python KOSPI_Backend_v2.py
 
 Then open `http://localhost:8000`.
 
+## Export composition tracker
+
+Open `http://localhost:8000/exports-tracker` for Korea's goods-export structure by MOTIR's 20 major items:
+each industry's share of total exports, change vs the same month a year earlier, contribution to headline
+YoY growth, industry-group weights, concentration (HHI), and a share-over-time trend.
+
+- Data: `data/motir_exports.json`, copied from MOTIR's monthly "수출입 동향" press releases (published on the 1st of each month).
+- To add a month, append a `"YYYY-MM"` entry with `total` and `items` (`{"v": 억 달러, "yoy": %}`) and the `source_url`; then run `pytest`. The dataset-consistency test checks item names, coverage, and that contributions reconcile with headline growth.
+- API: `GET /exports/composition?month=YYYY-MM` (latest month when omitted).
+- Prior-year shares are implied from published YoY rates; services (K-content) are excluded because they are not goods exports.
+
+## Tests
+
+```bash
+python -m pytest
+```
+
 ## Data sources
 
 - Benchmark: Yahoo Finance `^KS11` KOSPI Composite.
 - Stock proxies: yfinance Korean tickers.
 - Cultural proxy: HYBE, SM Entertainment, JYP Entertainment, YG Entertainment, Cube Entertainment, FNC Entertainment, RBW, and Fantagio.
 - Export earnings snapshot: MOTIR/MSIT 2025 annual exports / ICT exports, KOCCA 2025 content-industry trend totals, and latest available detailed content-category splits.
-- Optional monthly goods refresh: set `DATA_GO_KR_SERVICE_KEY` or `KOREA_CUSTOMS_SERVICE_KEY` to use Korea Customs item-trade data for semiconductor HS codes `8541` and `8542`. K-content export earnings remain annual survey data because culture/content services are not published as live customs goods statistics.
 - FX macro proxy: FRED `DEXKOUS`, with yfinance `KRW=X` fallback.
 - Foreign-flow proxy: `pykrx`, only when KRX credentials/environment work locally.
 

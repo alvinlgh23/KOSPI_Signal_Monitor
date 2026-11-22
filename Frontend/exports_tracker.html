@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Korea Export Composition</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme:light;
+  --page:#f9f9f7;--surface:#fcfcfb;
+  --ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+  --grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,0.10);
+  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--other:#b5b3ab;
+  --pos:#2a78d6;--neg:#e34948;--up:#006300;--down:#d03b3b;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --page:#0d0d0d;--surface:#1a1a19;
+    --ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;
+    --grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,0.10);
+    --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--other:#5f5e5a;
+    --pos:#3987e5;--neg:#e66767;--up:#0ca30c;--down:#e66767;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0d0d0d;--surface:#1a1a19;
+  --ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;
+  --grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,0.10);
+  --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--other:#5f5e5a;
+  --pos:#3987e5;--neg:#e66767;--up:#0ca30c;--down:#e66767;
+}
+html,body{background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
+a{color:var(--s1)}
+.shell{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;font-weight:600}
+.sub{color:var(--ink2);font-size:13px}
+.controls{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2)}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:6px;padding:5px 8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile,.card{background:var(--surface);border:1px solid var(--ring);border-radius:10px}
+.tile{padding:14px}
+.tile .k{font-size:12px;color:var(--ink2)}
+.tile .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .d{font-size:12px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.card{padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:600}
+.card .desc{font-size:12px;color:var(--ink2);margin:2px 0 10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tick-sw{width:2px;height:12px;background:var(--ink);display:inline-block}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:inherit;font-size:11px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+svg .lbl{fill:var(--ink)}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;z-index:10;max-width:260px;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+.tip .m{color:var(--ink2)}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:500}
+.tablewrap{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600;font-size:15px}
+.notes{font-size:12px;color:var(--ink2)}
+.notes li{margin-left:16px}
+.warn{color:var(--down);font-size:12px;margin-bottom:8px}
+.empty{color:var(--ink2);font-size:13px;padding:20px 0}
+@media(max-width:820px){.tiles{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <h1>Korea export composition</h1>
+      <div class="sub">Share of total goods exports by MOTIR's 20 major items · <a href="/">← KOSPI signal monitor</a></div>
+    </div>
+    <div class="controls"><label for="month">Month</label><select id="month"></select></div>
+  </header>
+
+  <div id="warnings"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Industry weight in total exports</h2>
+    <div class="desc" id="comp-desc">Bars show this month's share; the tick shows the same month a year earlier (implied from published YoY).</div>
+    <div class="legend" id="group-legend"></div>
+    <div id="comp-chart"></div>
+  </section>
+
+  <div class="row2">
+    <section class="card">
+      <h2>What drove export growth</h2>
+      <div class="desc">Contribution to headline YoY growth, percentage points. Contributions add up to total growth.</div>
+      <div id="contrib-chart"></div>
+    </section>
+    <section class="card">
+      <h2>Weight by industry group</h2>
+      <div class="desc" id="group-desc">Share of total goods exports.</div>
+      <div id="group-chart"></div>
+      <div id="group-list" style="margin-top:10px"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Share over time</h2>
+    <div class="desc">Monthly share of total exports for the four largest items in the selected month.</div>
+    <div class="legend" id="trend-legend"></div>
+    <div id="trend-chart"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Data table</summary>
+      <div class="tablewrap" style="margin-top:10px"><table id="table"></table></div>
+    </details>
+  </section>
+
+  <section class="card notes" id="notes"></section>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const GROUPS = ['ICT','Energy & materials','Transport','Machinery & electrical','Consumer & other','Other'];
+const GROUP_VAR = {'ICT':'--s1','Energy & materials':'--s2','Transport':'--s3','Machinery & electrical':'--s4','Consumer & other':'--s5','Other':'--other'};
+const TREND_VARS = ['--s1','--s2','--s3','--s4'];
+const css = v => `var(${v})`;
+const fmt = (x, d=1) => x == null ? '—' : Number(x).toFixed(d);
+const signed = (x, d=1) => x == null ? '—' : (x > 0 ? '+' : '') + Number(x).toFixed(d);
+const usd = v => v >= 10 ? `$${(v/10).toFixed(1)}B` : `$${(v*100).toFixed(0)}M`; // input in 100M USD
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+// rounded data-end only (4px), square at baseline
+function hbarPath(x0, x1, y, h, r = 4) {
+  const w = x1 - x0, dir = Math.sign(w) || 1, aw = Math.abs(w);
+  r = Math.min(r, aw, h / 2);
+  if (dir > 0) return `M${x0},${y}H${x1-r}Q${x1},${y} ${x1},${y+r}V${y+h-r}Q${x1},${y+h} ${x1-r},${y+h}H${x0}Z`;
+  return `M${x0},${y}H${x1+r}Q${x1},${y} ${x1},${y+r}V${y+h-r}Q${x1},${y+h} ${x1+r},${y+h}H${x0}Z`;
+}
+
+const tip = document.getElementById('tip');
+function showTip(evt, html) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const pad = 14, r = tip.getBoundingClientRect();
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function itemTip(r) {
+  return `<b>${r.label}</b> <span class="m">${r.name_ko}</span><br>
+    ${usd(r.value)} · ${fmt(r.share,2)}% of exports<br>
+    <span class="m">Year earlier:</span> ${fmt(r.prior_share,2)}% (${signed(r.share_change_pp,2)} pp)<br>
+    <span class="m">YoY:</span> ${signed(r.yoy)}% · <span class="m">contribution</span> ${signed(r.contribution_pp,2)} pp`;
+}
+
+let DATA = null;
+
+function width(id) { return Math.max(280, document.getElementById(id).clientWidth); }
+
+function renderTiles(d) {
+  const c = d.concentration;
+  const semis = d.items.find(r => r.key === 'semiconductors');
+  const cls = x => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  const tiles = [
+    {k: `Total exports · ${d.month}`, v: usd(d.total), d: `<span class="${cls(d.total_yoy)}">${signed(d.total_yoy)}% YoY</span>`},
+    {k: 'Semiconductor weight', v: `${fmt(c.semis_share)}%`, d: semis && semis.prior_share != null ? `<span class="${cls(semis.share_change_pp)}">${signed(semis.share_change_pp)} pp</span> vs ${fmt(semis.prior_share)}% a year earlier` : ''},
+    {k: 'Top 3 items combined', v: `${fmt(c.top3_share)}%`, d: d.items.slice(0,3).map(r => r.label).join(' · ')},
+    {k: 'Concentration (HHI)', v: c.hhi.toLocaleString(), d: c.hhi >= 2500 ? 'Highly concentrated (≥2,500)' : c.hhi >= 1500 ? 'Moderately concentrated' : 'Diversified (<1,500)'},
+  ];
+  document.getElementById('tiles').innerHTML = tiles.map(t =>
+    `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="d">${t.d}</div></div>`).join('');
+}
+
+function renderLegend() {
+  document.getElementById('group-legend').innerHTML =
+    GROUPS.map(g => `<span><i class="sw" style="background:${css(GROUP_VAR[g])}"></i>${g}</span>`).join('') +
+    `<span><i class="tick-sw"></i>Same month, prior year</span>`;
+}
+
+function renderComposition(d) {
+  const host = document.getElementById('comp-chart'); host.innerHTML = '';
+  const W = width('comp-chart'), rowH = 22, barH = 14, left = W < 520 ? 118 : 150, right = 70, top = 4;
+  const rows = d.items;
+  const H = top + rows.length * rowH + 22;
+  const max = Math.max(...rows.map(r => Math.max(r.share, r.prior_share || 0)));
+  const niceMax = Math.ceil(max / 10) * 10;
+  const x = v => left + (v / niceMax) * (W - left - right);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Share of total exports by item'});
+  for (let t = 0; t <= niceMax; t += 10) {
+    svg.append(el('line', {x1: x(t), x2: x(t), y1: top, y2: H - 18, stroke: css('--grid')}));
+    svg.append(el('text', {x: x(t), y: H - 4, 'text-anchor': 'middle'}, `${t}%`));
+  }
+  svg.append(el('line', {x1: left, x2: left, y1: top, y2: H - 18, stroke: css('--axis')}));
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + (rowH - barH) / 2;
+    const g = el('g', {tabindex: 0});
+    g.append(el('rect', {x: 0, y: top + i * rowH, width: W, height: rowH, fill: 'transparent'}));
+    g.append(el('text', {x: left - 8, y: y + barH - 3, 'text-anchor': 'end', class: 'lbl'}, r.label));
+    g.append(el('path', {d: hbarPath(left, Math.max(x(r.share), left + 1), y, barH), fill: css(GROUP_VAR[r.group] || '--other')}));
+    if (r.prior_share != null) g.append(el('rect', {x: x(r.prior_share) - 1, y: y - 3, width: 2, height: barH + 6, fill: css('--ink'), stroke: css('--surface'), 'stroke-width': 1}));
+    g.append(el('text', {x: Math.max(x(r.share), x(r.prior_share || 0)) + 6, y: y + barH - 3}, `${fmt(r.share)}%`));
+    g.addEventListener('mousemove', e => showTip(e, itemTip(r)));
+    g.addEventListener('mouseleave', hideTip);
+    g.addEventListener('focus', e => { const b = g.getBoundingClientRect(); showTip({clientX: b.left + 120, clientY: b.top}, itemTip(r)); });
+    g.addEventListener('blur', hideTip);
+    svg.append(g);
+  });
+  host.append(svg);
+}
+
+function renderContribution(d) {
+  const host = document.getElementById('contrib-chart'); host.innerHTML = '';
+  const rows = d.items.filter(r => r.contribution_pp != null).slice().sort((a, b) => b.contribution_pp - a.contribution_pp);
+  if (!rows.length) { host.innerHTML = '<div class="empty">YoY rates not published for this month.</div>'; return; }
+  const W = width('contrib-chart'), rowH = 20, barH = 12, left = 130, right = 52, top = 4;
+  const H = top + rows.length * rowH + 22;
+  const lo = Math.min(0, ...rows.map(r => r.contribution_pp)), hi = Math.max(0, ...rows.map(r => r.contribution_pp));
+  const negPad = lo < 0 ? 40 : 0; // room for negative value labels left of the bars
+  const x = v => left + negPad + ((v - lo) / (hi - lo || 1)) * (W - left - negPad - right);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Contribution to export growth'});
+  const step = (hi - lo) > 40 ? 20 : (hi - lo) > 15 ? 5 : 2;
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
+    svg.append(el('line', {x1: x(t), x2: x(t), y1: top, y2: H - 18, stroke: css(t === 0 ? '--axis' : '--grid')}));
+    svg.append(el('text', {x: x(t), y: H - 4, 'text-anchor': 'middle'}, `${t > 0 ? '+' : ''}${t}`));
+  }
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + (rowH - barH) / 2, v = r.contribution_pp;
+    const g = el('g');
+    g.append(el('rect', {x: 0, y: top + i * rowH, width: W, height: rowH, fill: 'transparent'}));
+    g.append(el('text', {x: left - 8, y: y + barH - 2, 'text-anchor': 'end', class: 'lbl'}, r.label));
+    const x1 = x(v) === x(0) ? x(0) + (v >= 0 ? 1 : -1) : x(v);
+    g.append(el('path', {d: hbarPath(x(0), x1, y, barH), fill: css(v >= 0 ? '--pos' : '--neg')}));
+    g.append(el('text', {x: v >= 0 ? x1 + 5 : x1 - 5, y: y + barH - 2, 'text-anchor': v >= 0 ? 'start' : 'end'}, signed(v, 1)));
+    g.addEventListener('mousemove', e => showTip(e, itemTip(r)));
+    g.addEventListener('mouseleave', hideTip);
+    svg.append(g);
+  });
+  host.append(svg);
+}
+
+function renderGroups(d) {
+  const host = document.getElementById('group-chart'); host.innerHTML = '';
+  const W = width('group-chart'), H = 40, gap = 2;
+  const byName = Object.fromEntries(d.groups.map(g => [g.group, g]));
+  const ordered = GROUPS.map(g => byName[g]).filter(Boolean);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Export share by industry group'});
+  let x0 = 0;
+  const usable = W - gap * (ordered.length - 1);
+  ordered.forEach((g, i) => {
+    const w = usable * g.share / 100;
+    const r = el('rect', {x: x0, y: 0, width: Math.max(w, 1), height: H, rx: 4, fill: css(GROUP_VAR[g.group])});
+    r.addEventListener('mousemove', e => showTip(e, `<b>${g.group}</b><br>${usd(g.value)} · ${fmt(g.share,2)}%`));
+    r.addEventListener('mouseleave', hideTip);
+    svg.append(r);
+    if (w > 46) svg.append(el('text', {x: x0 + 8, y: H / 2 + 4, style: `fill:${g.group === 'Machinery & electrical' ? '#0b0b0b' : '#ffffff'};pointer-events:none`}, `${fmt(g.share, 0)}%`));
+    x0 += w + gap;
+  });
+  host.append(svg);
+  document.getElementById('group-list').innerHTML = `<div class="legend" style="flex-direction:column;gap:4px">` +
+    ordered.map(g => `<span><i class="sw" style="background:${css(GROUP_VAR[g.group])}"></i>${g.group} — <b style="color:var(--ink)">${fmt(g.share)}%</b> · ${usd(g.value)}</span>`).join('') + `</div>`;
+}
+
+function renderTrend(d) {
+  const host = document.getElementById('trend-chart'); host.innerHTML = '';
+  const legend = document.getElementById('trend-legend'); legend.innerHTML = '';
+  const pts = d.trend;
+  if (pts.length < 2) {
+    host.innerHTML = `<div class="empty">Only ${pts.length} month in the dataset so far. The trend appears once two or more monthly releases are added to <code>data/motir_exports.json</code>.</div>`;
+    return;
+  }
+  const keys = d.items.filter(r => r.key !== 'others').slice(0, 4);
+  legend.innerHTML = keys.map((k, i) => `<span><i class="sw" style="background:${css(TREND_VARS[i])}"></i>${k.label}</span>`).join('');
+  const W = width('trend-chart'), H = 240, l = 40, r = W < 520 ? 120 : 160, t = 10, b = 24;
+  const max = Math.max(...pts.flatMap(p => keys.map(k => p.shares[k.key] || 0)));
+  const yMax = Math.ceil(max / 10) * 10 || 10;
+  const x = i => l + (i / (pts.length - 1)) * (W - l - r);
+  const y = v => t + (1 - v / yMax) * (H - t - b);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Export share trend'});
+  for (let v = 0; v <= yMax; v += 10) {
+    svg.append(el('line', {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: css(v === 0 ? '--axis' : '--grid')}));
+    svg.append(el('text', {x: l - 6, y: y(v) + 4, 'text-anchor': 'end'}, `${v}%`));
+  }
+  const every = Math.ceil(pts.length / 6);
+  pts.forEach((p, i) => { if (i % every === 0 || i === pts.length - 1) svg.append(el('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}, p.month)); });
+  const endLabels = [];
+  keys.forEach((k, ki) => {
+    const series = pts.map((p, i) => [i, p.shares[k.key]]).filter(([, v]) => v != null);
+    svg.append(el('path', {d: series.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i)},${y(v)}`).join(''), fill: 'none', stroke: css(TREND_VARS[ki]), 'stroke-width': 2, 'stroke-linejoin': 'round'}));
+    const last = series[series.length - 1];
+    if (last) endLabels.push({y: y(last[1]), text: `${k.label} ${fmt(last[1])}%`, x: x(last[0])});
+  });
+  endLabels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < endLabels.length; i++) if (endLabels[i].y - endLabels[i-1].y < 13) endLabels[i].y = endLabels[i-1].y + 13;
+  endLabels.forEach(e => svg.append(el('text', {x: e.x + 6, y: e.y + 4, class: 'lbl'}, e.text)));
+  const cross = el('line', {y1: t, y2: H - b, stroke: css('--axis'), visibility: 'hidden'});
+  svg.append(cross);
+  const hit = el('rect', {x: l, y: t, width: W - l - r, height: H - t - b, fill: 'transparent'});
+  hit.addEventListener('mousemove', e => {
+    const box = svg.getBoundingClientRect(), px = (e.clientX - box.left) * (W / box.width);
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((px - l) / (W - l - r) * (pts.length - 1))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    showTip(e, `<b>${pts[i].month}</b> · total ${usd(pts[i].total)}<br>` +
+      keys.map((k, ki) => `<i class="sw" style="background:${css(TREND_VARS[ki])}"></i> ${k.label}: ${fmt(pts[i].shares[k.key])}%`).join('<br>'));
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  svg.append(hit);
+  host.append(svg);
+}
+
+function renderTable(d) {
+  const head = '<tr><th>Item</th><th>Group</th><th>Value</th><th>Share %</th><th>Prior-yr share %</th><th>Δ pp</th><th>YoY %</th><th>Contribution pp</th></tr>';
+  const body = d.items.map(r => `<tr><td>${r.label} <span style="color:var(--muted)">${r.name_ko}</span></td><td>${r.group}</td><td>${usd(r.value)}</td><td>${fmt(r.share,2)}</td><td>${fmt(r.prior_share,2)}</td><td>${signed(r.share_change_pp,2)}</td><td>${signed(r.yoy)}</td><td>${signed(r.contribution_pp,2)}</td></tr>`).join('');
+  const foot = `<tr><td><b>Total</b></td><td></td><td><b>${usd(d.total)}</b></td><td>100.00</td><td>100.00</td><td></td><td>${signed(d.total_yoy)}</td><td>${signed(d.total_yoy)}</td></tr>`;
+  document.getElementById('table').innerHTML = head + body + foot;
+}
+
+function renderNotes(d) {
+  document.getElementById('notes').innerHTML = `<b style="color:var(--ink)">Source & method</b>
+    <ul style="margin-top:6px">
+      <li>${d.source}. This month: <a href="${d.source_url}" target="_blank" rel="noopener">release</a>${d.released ? ` (${d.released})` : ''}.</li>
+      <li>"All other goods" = total minus the 20 listed items (listed items cover ${fmt(d.coverage_share)}% this month).</li>
+      <li>Prior-year shares and contributions are implied from published YoY rates, so they carry the release's rounding.</li>
+      ${d.notes.map(n => `<li>${n}</li>`).join('')}
+      <li>Concentration (HHI) treats "all other goods" as one bucket; ≥2,500 is conventionally "highly concentrated".</li>
+    </ul>`;
+  document.getElementById('warnings').innerHTML = (d.warnings || []).map(w => `<div class="warn">⚠ ${w}</div>`).join('');
+}
+
+function renderAll() {
+  const d = DATA; if (!d) return;
+  renderTiles(d); renderLegend(); renderComposition(d); renderContribution(d);
+  renderGroups(d); renderTrend(d); renderTable(d); renderNotes(d);
+}
+
+async function load(month) {
+  try {
+    const res = await fetch('/exports/composition' + (month ? `?month=${encodeURIComponent(month)}` : ''));
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    DATA = await res.json();
+    const sel = document.getElementById('month');
+    sel.innerHTML = DATA.months.slice().reverse().map(m => `<option ${m === DATA.month ? 'selected' : ''}>${m}</option>`).join('');
+    renderAll();
+  } catch (e) {
+    document.getElementById('tiles').innerHTML = `<div class="empty">Export data unavailable: ${e.message}</div>`;
+  }
+}
+document.getElementById('month').addEventListener('change', e => load(e.target.value));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 120); });
+load();
+</script>
+</body>
+</html>
