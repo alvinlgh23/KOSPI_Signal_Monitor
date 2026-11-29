@@ -290,6 +290,7 @@ canvas{display:block;width:100%;height:100%;}
     <div class="brand-sub">Candidate Signal Dashboard</div>
   </div>
   <div class="nav-right">
+    <a href="/exports-tracker" style="color:var(--tech);text-decoration:none;">Export composition →</a>
     <div class="live-dot"></div>
     <span id="ts">—</span>
     <div class="help-btn">?</div>
@@ -611,7 +612,9 @@ function exportCard(item, maxValue, fallbackPeriod) {
     <div class="export-card">
       <div class="export-label">${item.label}</div>
       <div class="export-value ${cls}">${moneyLabel(item.value_b)}</div>
-      <div class="export-share">${item.share_of_total_exports.toFixed(2)}% of total exports</div>
+      <div class="export-share">${item.kind === 'services'
+        ? `services · ≈${item.share_of_total_exports.toFixed(2)}% of goods exports (reference only)`
+        : `${item.share_of_total_exports.toFixed(2)}% of goods exports`}</div>
       <div class="export-period">${item.period || fallbackPeriod}</div>
       <div class="export-track"><div class="export-fill" style="width:${pct.toFixed(1)}%;background:var(--${cls === 'semis' ? 'tech' : cls === 'ict' ? 'consume' : cls === 'content' ? 'cultural' : 'moderate'});"></div></div>
       <div class="export-note">${item.note}</div>
@@ -630,10 +633,8 @@ async function updateExports() {
     const small = items.filter(i => !mainKeys.includes(i.key));
     const maxValue = Math.max(...items.map(i => i.value_b), 1);
     const yearBadge = document.getElementById('export-year');
-    yearBadge.textContent = data.customs_api_configured
-      ? `${data.latest_customs_month} goods + ${data.year} content · ${data.currency}`
-      : `${data.year} latest annual · ${data.currency}`;
-    yearBadge.className = 'export-year ' + (data.customs_api_configured ? '' : 'warn');
+    yearBadge.textContent = `${data.year} annual · ${data.currency}`;
+    yearBadge.className = 'export-year';
     const fallbackPeriod = `${data.year}`;
     document.getElementById('export-grid').innerHTML = main.map(item => exportCard(item, maxValue, fallbackPeriod)).join('');
     document.getElementById('export-small').innerHTML = small.map(item => exportCard(item, maxValue, fallbackPeriod)).join('');
