@@ -21,6 +21,31 @@ python KOSPI_Backend_v2.py
 
 Then open `http://localhost:8000`.
 
+## What the sweep tests
+
+`POST /sweep` takes a list of factors and a timeframe (`3m`, `6m`, `1y` or `2y`) and tests each factor against the KOSPI:
+
+| Factor | Proxy |
+|---|---|
+| `tech` | SK Hynix + Samsung Electronics (semiconductor and AI chip demand) |
+| `macro` | USD/KRW exchange rate (FX stress) |
+| `consumption` | Amorepacific, LG H&H, LG Electronics, Hyundai, Kia, BGF Retail |
+| `cultural` | Listed K-pop agencies: HYBE, SM, JYP, YG, Cube, FNC, RBW, Fantagio |
+| `foreign_flow` | Net foreign KOSPI buying and selling (pykrx, when available) |
+
+The response ranks the factors and adds a GARCH(1,1) volatility read, a regime label and a plain-language interpretation.
+
+## API
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /` | the dashboard (`Frontend/dashboard_v4.html`) |
+| `GET /health` | service and data-source status |
+| `POST /sweep` | the factor sweep described above |
+| `GET /exports` | the export-earnings snapshot (semiconductors, ICT, K-content) |
+| `GET /exports/composition` | the export composition tracker data |
+| `GET /exports-tracker` | the export composition tracker page |
+
 ## Export composition tracker
 
 Open `http://localhost:8000/exports-tracker` for Korea's goods-export structure by MOTIR's 20 major items:
@@ -31,6 +56,10 @@ YoY growth, industry-group weights, concentration (HHI), and a share-over-time t
 - To add a month, append a `"YYYY-MM"` entry with `total` and `items` (`{"v": 억 달러, "yoy": %}`) and the `source_url`; then run `pytest`. The dataset-consistency test checks item names, coverage, and that contributions reconcile with headline growth.
 - API: `GET /exports/composition?month=YYYY-MM` (latest month when omitted).
 - Prior-year shares are implied from published YoY rates; services (K-content) are excluded because they are not goods exports.
+
+## Use in CHAINSTOX
+
+[CHAINSTOX](https://github.com/alvinlgh23/Market-Valuation-Engine) includes this repository as a nested engine. Its South Korea macro page shows the factor sweep and the export snapshot.
 
 ## Tests
 
