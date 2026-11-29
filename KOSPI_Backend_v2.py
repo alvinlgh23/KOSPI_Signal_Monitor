@@ -805,6 +805,34 @@ def run_sweep(req: SweepRequest):
         timeframe=req.timeframe,
     )
 
+ALL_SECTORS = ["cultural", "tech", "macro", "consumption", "foreign_flow"]
+
+
+def cli_json(argv: list[str]) -> int:
+    """Print one JSON payload and exit, for callers that run this file as a subprocess (CHAINSTOX).
+
+    --json          the full factor sweep (all five factors, 1-year window), same shape as POST /sweep
+    --exports-json  the export-earnings snapshot, same shape as GET /exports
+    """
+    import json
+    import sys
+    from fastapi.encoders import jsonable_encoder
+
+    try:
+        if "--exports-json" in argv:
+            payload = export_earnings()
+        else:
+            payload = run_sweep(SweepRequest(sectors=ALL_SECTORS, timeframe="1y"))
+    except HTTPException as e:
+        print(f"KOSPI engine failed: {e.detail}", file=sys.stderr)
+        return 1
+    print(json.dumps(jsonable_encoder(payload)))
+    return 0
+
+
 if __name__ == "__main__":
+    import sys
+    if "--json" in sys.argv or "--exports-json" in sys.argv:
+        sys.exit(cli_json(sys.argv[1:]))
     import uvicorn
     uvicorn.run("KOSPI_Backend_v2:app", host="127.0.0.1", port=8000, reload=False)
